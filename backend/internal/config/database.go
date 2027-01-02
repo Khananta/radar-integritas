@@ -6,10 +6,11 @@ import (
 	"strings"
 	"time"
 
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
-// ConnectDB membuat connection pool ke PostgreSQL dan memverifikasi koneksi dengan Ping.
+// ConnectDB membuat connection pool ke PostgreSQL yang aman untuk server lokal maupun serverless.
 func ConnectDB(databaseURL string) (*pgxpool.Pool, error) {
 	if databaseURL == "" {
 		return nil, errors.New("DATABASE_URL belum diatur")
@@ -18,10 +19,19 @@ func ConnectDB(databaseURL string) (*pgxpool.Pool, error) {
 		return nil, errors.New("DATABASE_URL masih menggunakan placeholder [YOUR-DATABASE-PASSWORD]")
 	}
 
+	poolCfg, err := pgxpool.ParseConfig(databaseURL)
+	if err != nil {
+		return nil, err
+	}
+
+	// Batasi koneksi dan gunakan SimpleProtocol agar kompatibel dengan Session/Transaction Pooler Supabase.
+	poolCfg.MaxConns = 4
+	poolCfg.ConnConfig.DefaultQueryExecMode = pgx.QueryExecModeSimpleProtocol
+
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
 
-	pool, err := pgxpool.New(ctx, databaseURL)
+	pool, err := pgxpool.NewWithConfig(ctx, poolCfg)
 	if err != nil {
 		return nil, err
 	}

@@ -11,7 +11,7 @@ import type {
   TrackedReport,
 } from '../types'
 
-const API_BASE = (import.meta.env.VITE_API_URL as string | undefined) ?? 'http://localhost:8081'
+const API_BASE = (import.meta.env.VITE_API_URL as string | undefined) ?? ''
 const TOKEN_KEY = 'radar_admin_token'
 const USER_KEY = 'radar_admin_user'
 
